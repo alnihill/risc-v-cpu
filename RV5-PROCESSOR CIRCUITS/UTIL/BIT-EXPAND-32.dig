@@ -34,6 +34,10 @@
           <string>Label</string>
           <string>O</string>
         </entry>
+        <entry>
+          <string>Bits</string>
+          <int>32</int>
+        </entry>
       </elementAttributes>
       <pos x="520" y="260"/>
     </visualElement>
@@ -41,12 +45,12 @@
       <elementName>Rectangle</elementName>
       <elementAttributes>
         <entry>
-          <string>Label</string>
-          <string>BIT-EXPAND-32</string>
-        </entry>
-        <entry>
           <string>RectHeight</string>
           <int>34</int>
+        </entry>
+        <entry>
+          <string>Label</string>
+          <string>BIT-EXPAND-32</string>
         </entry>
         <entry>
           <string>RectWidth</string>
