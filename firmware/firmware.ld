@@ -28,13 +28,16 @@ SECTIONS
   .text : {
     *(.text .text.*)
   }
-  
+  . = ALIGN(4);
   .rodata : {
     *(.rodata .rodata.*)
   }
+  . = ALIGN(4);
   .data : {
     *(.data .data.*)
+    *(.sdata .sdata.*)
   }
+  . = ALIGN(4);
   .bss : {
     _bss_start = .;
     *(.sbss .sbss.*)

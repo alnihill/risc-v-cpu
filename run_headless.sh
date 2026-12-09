@@ -1,8 +1,20 @@
 #!/usr/bin/env bash
 set -e
 
+CALLER_DIR="$(pwd)"
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$PROJECT_DIR"
+
+abs_path() {
+    [[ "$1" == /* ]] && printf '%s' "$1" || printf '%s/%s' "$CALLER_DIR" "$1"
+}
+
+require_file() {
+    [[ -f "$1" ]] || { echo "File not found: $1" >&2; exit 1; }
+}
+
+need_arg() {
+    [[ $# -ge 2 ]] || { echo "Missing value for $1" >&2; usage 1; }
+}
 
 DIGITAL_PATH=""
 PROGRAM=""
@@ -29,141 +41,91 @@ EOF
 POSITIONAL=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        -i|--input)
-            INPUT_FILE="$2"
-            shift 2
-            ;;
-        -e|--expected)
-            EXPECTED_FILE="$2"
-            shift 2
-            ;;
-        -t|--timeout)
-            TIMEOUT="$2"
-            shift 2
-            ;;
-        -q|--quiet)
-            QUIET=1
-            shift
-            ;;
-        -h|--help)
-            usage 0
-            ;;
-        -*)
-            echo "Unknown option: $1" >&2
-            usage 1
-            ;;
-        *)
-            POSITIONAL+=("$1")
-            shift
-            ;;
+        -i|--input)    need_arg "$@"; INPUT_FILE="$2"; shift 2 ;;
+        -e|--expected) need_arg "$@"; EXPECTED_FILE="$2"; shift 2 ;;
+        -t|--timeout)  need_arg "$@"; TIMEOUT="$2"; shift 2 ;;
+        -q|--quiet)    QUIET=1; shift ;;
+        -h|--help)     usage 0 ;;
+        -*)            echo "Unknown option: $1" >&2; usage 1 ;;
+        *)             POSITIONAL+=("$1"); shift ;;
     esac
 done
 
-if [[ ${#POSITIONAL[@]} -lt 2 ]]; then
-    usage 1
-fi
+[[ ${#POSITIONAL[@]} -ge 2 ]] || usage 1
 
-DIGITAL_PATH="${POSITIONAL[0]}"
-PROGRAM="${POSITIONAL[1]}"
+DIGITAL_PATH="$(abs_path "${POSITIONAL[0]}")"
+PROGRAM="$(abs_path "${POSITIONAL[1]}")"
+[[ -z "$INPUT_FILE" ]] || INPUT_FILE="$(abs_path "$INPUT_FILE")"
+[[ -z "$EXPECTED_FILE" ]] || EXPECTED_FILE="$(abs_path "$EXPECTED_FILE")"
 
-log() {
-    if [[ $QUIET -eq 0 ]]; then
-        echo "$@" >&2
-    fi
-}
+cd "$PROJECT_DIR"
 
-if [[ ! -f "$DIGITAL_PATH" ]]; then
-    echo "File not found: $DIGITAL_PATH" >&2
-    exit 1
-fi
+require_file "$DIGITAL_PATH"
+require_file "$PROGRAM"
+[[ -z "$INPUT_FILE" ]] || require_file "$INPUT_FILE"
+[[ -z "$EXPECTED_FILE" ]] || require_file "$EXPECTED_FILE"
 
-if [[ ! -f "$PROGRAM" ]]; then
-    echo "File not found: $PROGRAM" >&2
-    exit 1
-fi
-
-if [[ -n "$INPUT_FILE" && ! -f "$INPUT_FILE" ]]; then
-    echo "File not found: $INPUT_FILE" >&2
-    exit 1
-fi
-
-if [[ -n "$EXPECTED_FILE" && ! -f "$EXPECTED_FILE" ]]; then
-    echo "File not found: $EXPECTED_FILE" >&2
-    exit 1
-fi
-
-BIN_FILE=""
-if [[ "$PROGRAM" == *.s || "$PROGRAM" == *.S || "$PROGRAM" == *.asm || "$PROGRAM" == *.ASM ]]; then
-    log "Compiling: $PROGRAM"
-    make -C "$PROJECT_DIR" "$PROGRAM" >&2
-    DIRNAME=$(dirname "$PROGRAM")
-    BASENAME=$(basename "$PROGRAM")
-    STEM="${BASENAME%.*}"
-    if [[ "$DIRNAME" == "." ]]; then
-        BIN_FILE="$PROJECT_DIR/${STEM}.bin"
-    else
-        BIN_FILE="$PROJECT_DIR/${DIRNAME}/${STEM}.bin"
-    fi
-    if [[ ! -f "$BIN_FILE" ]]; then
-        echo "Build failed: $BIN_FILE" >&2
+case "$PROGRAM" in
+    *.s|*.S|*.asm|*.ASM)
+        if [[ $QUIET -eq 0 ]]; then echo "Compiling: $PROGRAM" >&2; fi
+        make -C "$PROJECT_DIR" "$PROGRAM" >&2
+        BIN_FILE="${PROGRAM%.*}.bin"
+        [[ -f "$BIN_FILE" ]] || { echo "Build failed: $BIN_FILE" >&2; exit 1; }
+        ;;
+    *.bin)
+        BIN_FILE="$PROGRAM"
+        ;;
+    *)
+        echo "Unsupported file type: $PROGRAM" >&2
         exit 1
-    fi
-elif [[ "$PROGRAM" == *.bin ]]; then
-    BIN_FILE="$PROGRAM"
-else
-    echo "Unsupported file type: $PROGRAM" >&2
-    exit 1
-fi
+        ;;
+esac
 
-make -C "$PROJECT_DIR" firmware >/dev/null 2>&1
+make -C "$PROJECT_DIR" firmware >/dev/null
 
 AUTORUN_TARGET="$PROJECT_DIR/autorun.bin"
 INPUT_TARGET="$PROJECT_DIR/input.txt"
-
-BACKUP_AUTORUN=0
-if [[ -f "$AUTORUN_TARGET" ]]; then
-    mv "$AUTORUN_TARGET" "$AUTORUN_TARGET.bak.$$"
-    BACKUP_AUTORUN=1
-fi
-
-BACKUP_INPUT=0
-if [[ -f "$INPUT_TARGET" ]]; then
-    mv "$INPUT_TARGET" "$INPUT_TARGET.bak.$$"
-    BACKUP_INPUT=1
-fi
+for f in "$AUTORUN_TARGET" "$INPUT_TARGET"; do
+    if [[ -f "$f" ]]; then
+        mv "$f" "$f.bak.$$"
+    fi
+done
 
 FIFO_DIR=$(mktemp -d)
 FIFO="$FIFO_DIR/sim_pipe"
+SIM_ERR="$FIFO_DIR/sim.err"
 mkfifo "$FIFO"
 SIM_PID=""
 
-cleanup() {
+stop_sim() {
     if [[ -n "$SIM_PID" ]]; then
+        pkill -9 -P "$SIM_PID" >/dev/null 2>&1 || true
         kill -9 "$SIM_PID" 2>/dev/null || true
         wait "$SIM_PID" 2>/dev/null || true
         SIM_PID=""
     fi
-    pkill -f openocd >/dev/null 2>&1 || true
+}
+
+cleanup() {
+    stop_sim
     rm -rf "$FIFO_DIR"
-    rm -f "$AUTORUN_TARGET" "$INPUT_TARGET"
-    if [[ $BACKUP_AUTORUN -eq 1 && -f "$AUTORUN_TARGET.bak.$$" ]]; then
-        mv "$AUTORUN_TARGET.bak.$$" "$AUTORUN_TARGET"
-    fi
-    if [[ $BACKUP_INPUT -eq 1 && -f "$INPUT_TARGET.bak.$$" ]]; then
-        mv "$INPUT_TARGET.bak.$$" "$INPUT_TARGET"
-    fi
+    for f in "$AUTORUN_TARGET" "$INPUT_TARGET"; do
+        rm -f "$f"
+        if [[ -f "$f.bak.$$" ]]; then
+            mv "$f.bak.$$" "$f"
+        fi
+    done
 }
 trap cleanup EXIT INT TERM
 
 cp "$BIN_FILE" "$AUTORUN_TARGET"
-
 if [[ -n "$INPUT_FILE" ]]; then
     cp "$INPUT_FILE" "$INPUT_TARGET"
 elif [[ ! -t 0 ]]; then
     cat > "$INPUT_TARGET"
 fi
 
-java -cp "$DIGITAL_PATH" CLI run -dig "$CIRCUIT" > "$FIFO" 2>/dev/null &
+java -Djava.awt.headless=true -cp "$DIGITAL_PATH" CLI run -dig "$CIRCUIT" > "$FIFO" 2>"$SIM_ERR" &
 SIM_PID=$!
 
 OUTPUT=""
@@ -173,51 +135,30 @@ DEADLINE=$(( $(date +%s) + TIMEOUT ))
 
 exec 3< "$FIFO"
 while true; do
-    NOW=$(date +%s)
-    REMAINING=$(( DEADLINE - NOW ))
-    if (( REMAINING <= 0 )); then
-        break
-    fi
-
-    if ! IFS= read -r -t "$REMAINING" -u 3 line; then
-        # read timed out or EOF reached
-        break
-    fi
+    REMAINING=$(( DEADLINE - $(date +%s) ))
+    (( REMAINING > 0 )) || break
+    IFS= read -r -t "$REMAINING" -u 3 line || break
 
     if [[ "$line" == *"--- BEGIN PROGRAM OUTPUT ---"* ]]; then
         IN_OUTPUT=1
         suffix="${line#*--- BEGIN PROGRAM OUTPUT ---}"
-        suffix="${suffix#$'\n'}"
-        if [[ -n "$suffix" ]]; then
-            OUTPUT+="$suffix"$'\n'
-        fi
+        if [[ -n "$suffix" ]]; then OUTPUT+="$suffix"$'\n'; fi
         continue
     fi
-
     if [[ "$line" == *"--- END PROGRAM OUTPUT ---"* ]]; then
         prefix="${line%--- END PROGRAM OUTPUT ---*}"
-        if [[ -n "$prefix" ]]; then
-            OUTPUT+="$prefix"$'\n'
-        fi
+        if [[ -n "$prefix" ]]; then OUTPUT+="$prefix"$'\n'; fi
         FINISHED=1
         break
     fi
-
-    if [[ $IN_OUTPUT -eq 1 ]]; then
-        OUTPUT+="$line"$'\n'
-    fi
+    if [[ $IN_OUTPUT -eq 1 ]]; then OUTPUT+="$line"$'\n'; fi
 done
 exec 3<&-
 
-# Terminate simulator
-if [[ -n "$SIM_PID" ]]; then
-    kill -9 "$SIM_PID" 2>/dev/null || true
-    wait "$SIM_PID" 2>/dev/null || true
-    SIM_PID=""
-fi
-pkill -f openocd >/dev/null 2>&1 || true
+stop_sim
 
 if [[ $FINISHED -eq 0 ]]; then
+    if [[ -s "$SIM_ERR" ]]; then cat "$SIM_ERR" >&2; fi
     echo "Timeout (${TIMEOUT}s)" >&2
     exit 124
 fi
