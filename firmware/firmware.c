@@ -199,7 +199,7 @@ static uint32_t write_file(uint32_t handle, const uint8_t *buffer, uint32_t len)
 }
 
 __attribute__((noinline, section(".text")))
-static void close_file(uint32_t handle)
+void close_file(uint32_t handle)
 {
     if (handle < 16) {
         handle_open[handle] = 0;

@@ -64,6 +64,7 @@ extern uint32_t g_input_pos;
 
 uint32_t open_file(const char *path, uint32_t mode);
 uint32_t read_file(uint32_t handle, uint8_t *buffer, uint32_t len);
+void close_file(uint32_t handle);
 
 static inline uint8_t read_char(void) {
     if (g_input_pos < g_input_len) {

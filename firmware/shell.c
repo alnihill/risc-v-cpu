@@ -51,6 +51,7 @@ static inline void check_input_file(void) {
     if (handle != (uint32_t)-1) {
         g_input_len = read_file(handle, g_input_buffer, sizeof(g_input_buffer) - 1);
         g_input_pos = 0;
+        close_file(handle);
     }
 }
 

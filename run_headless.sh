@@ -134,6 +134,7 @@ if [[ -n "$INPUT_FILE" ]]; then
     cp "$INPUT_FILE" "$INPUT_TARGET"
 elif [[ ! -t 0 ]]; then
     cat > "$INPUT_TARGET"
+    [[ -s "$INPUT_TARGET" ]] || rm -f "$INPUT_TARGET"
 fi
 
 java -Djava.awt.headless=true -cp "$DIGITAL_PATH" CLI run -dig "$CIRCUIT" > "$FIFO" 2>"$SIM_ERR" &
