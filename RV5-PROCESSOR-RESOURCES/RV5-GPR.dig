@@ -486,8 +486,7 @@
         <entry>
           <string>Description</string>
           <string>2-Port Register Bank
-Zero Detector
-Immediate Selector</string>
+Zero Detector</string>
         </entry>
       </elementAttributes>
       <pos x="220" y="40"/>

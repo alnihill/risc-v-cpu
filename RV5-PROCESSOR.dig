@@ -68,7 +68,7 @@ fast it will go *most* of the time.
         </entry>
         <entry>
           <string>RectHeight</string>
-          <int>12</int>
+          <int>13</int>
         </entry>
         <entry>
           <string>Label</string>
@@ -87,11 +87,13 @@ fast it will go *most* of the time.
         <entry>
           <string>Description</string>
           <string>This is a single-cycle RV32I processor. In addition to the base instruction set, it also implements
-the Ziscr extension and contains a debug module.
+the Zicsr extension and contains a debug module.
 
 Additionally, this is a Von Neumann architecture, and so instruction memory and data memory are
 merged. This makes it look slightly different than some educational datapath diagrams you might
-see, which sometimes show the Harvard style.</string>
+see, which sometimes show the Harvard style.
+
+Note: signals ending in * (e.g., wb*, regwen*, memwen*) are overrides from RV5-DEBUG-ZICSR.</string>
         </entry>
       </elementAttributes>
       <pos x="-12840" y="-2040"/>
