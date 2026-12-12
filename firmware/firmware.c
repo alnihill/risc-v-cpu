@@ -99,11 +99,7 @@ uint32_t open_file(const char *path, uint32_t mode)
 __attribute__((noinline, section(".text")))
 uint32_t read_file(uint32_t handle, uint8_t *buffer, uint32_t len)
 {
-    if (handle >= 16 || !handle_open[handle]) {
-        return 0;
-    }
-
-    if (handle_modes[handle] != 0) {
+    if (handle >= 16 || !handle_open[handle] || handle_modes[handle] != 0) {
         return 0;
     }
 
@@ -112,14 +108,29 @@ uint32_t read_file(uint32_t handle, uint8_t *buffer, uint32_t len)
         to_read = handle_sizes[handle];
     }
 
-    *(volatile unsigned int*)(FILEMAP_HANDLE) = handle;
+    // Bounce chunks through kernel stack since buffer may live in 0x04000000+ (handle -1).
+    uint8_t tmp[64];
+    uint32_t offset = 0;
+    while (offset < to_read) {
+        uint32_t chunk = to_read - offset;
+        if (chunk > sizeof(tmp)) {
+            chunk = sizeof(tmp);
+        }
 
-    for (uint32_t i = 0; i < to_read; i++) {
-        buffer[i] = ((volatile uint8_t*)FILEMAP_BUFFER)[i];
+        *(volatile unsigned int*)(FILEMAP_HANDLE) = handle;
+        for (uint32_t i = 0; i < chunk; i++) {
+            tmp[i] = ((volatile uint8_t*)FILEMAP_BUFFER)[offset + i];
+        }
+
+        *(volatile unsigned int*)(FILEMAP_HANDLE) = -1;
+        __asm__ volatile("" ::: "memory");
+        for (uint32_t i = 0; i < chunk; i++) {
+            buffer[offset + i] = tmp[i];
+        }
+
+        offset += chunk;
     }
     buffer[to_read] = '\0';
-
-    *(volatile unsigned int*)(FILEMAP_HANDLE) = -1;
 
     return to_read;
 }
@@ -131,61 +142,60 @@ static uint32_t write_file(uint32_t handle, const uint8_t *buffer, uint32_t len)
         return 0;
     }
 
-    switch (handle_modes[handle]) {
-        case 1: { // write-only
-            *(volatile unsigned int*)(FILEMAP_HANDLE) = handle;
-
-            // Change the len!
-            handle_sizes[handle] = len;
-            *(volatile unsigned int*)(FILEMAP_SIZE) = len;
-
-            // Now that we have our space set aside, write to it!
-            for (uint32_t i = 0; i < len; i++) {
-                ((uint8_t*)FILEMAP_BUFFER)[i] = buffer[i];
-            }
-
-            // Do our write!
-            *(volatile unsigned int*)(FILEMAP_COMMAND) = 4;
-
-            uint32_t err = *(volatile unsigned int*)(FILEMAP_ERROR);
-
-            // Reset our handle to the loader reserved one:
-            *(volatile unsigned int*)(FILEMAP_HANDLE) = -1;
-            
-            if (err == 1)
-                return len;
-            else
-                return 0;
-        }
-        case 9: { // append
-            *(volatile unsigned int*)(FILEMAP_HANDLE) = handle;
-            uint8_t *end = (uint8_t*)FILEMAP_BUFFER + handle_sizes[handle];
-
-            // Change the len
-            handle_sizes[handle] += len;
-            *(volatile unsigned int*)(FILEMAP_SIZE) = handle_sizes[handle];
-
-            // Now that we have our space allocated, write to it.
-            for (uint32_t i = 0; i < len; i++, end++) {
-                *end = buffer[i];
-            }
-
-            // Do our write!
-            *(volatile unsigned int*)(FILEMAP_COMMAND) = 4;
-
-            uint32_t err = *(volatile unsigned int*)(FILEMAP_ERROR);
-
-            // Reset our handle to the loader reserved one:
-            *(volatile unsigned int*)(FILEMAP_HANDLE) = -1;
-
-            if (err == 1)
-                return len;
-            else
-                return 0;
-        }
-        default:
-            return 0;
+    uint32_t base;
+    if (handle_modes[handle] == 1) { // write-only
+        base = 0;
+    } else if (handle_modes[handle] == 9) { // append
+        base = handle_sizes[handle];
+    } else {
+        return 0;
     }
+
+    uint32_t new_size = base + len;
+
+    // Change the len!
+    *(volatile unsigned int*)(FILEMAP_HANDLE) = handle;
+    *(volatile unsigned int*)(FILEMAP_SIZE) = new_size;
+
+    // Now that we have our space set aside, write to it!
+    // Bounce chunks through kernel stack since buffer may live in 0x04000000+ (handle -1).
+    uint8_t tmp[64];
+    uint32_t offset = 0;
+    while (offset < len) {
+        *(volatile unsigned int*)(FILEMAP_HANDLE) = -1;
+        __asm__ volatile("" ::: "memory");
+
+        uint32_t chunk = len - offset;
+        if (chunk > sizeof(tmp)) {
+            chunk = sizeof(tmp);
+        }
+
+        for (uint32_t i = 0; i < chunk; i++) {
+            tmp[i] = buffer[offset + i];
+        }
+        __asm__ volatile("" ::: "memory");
+
+        *(volatile unsigned int*)(FILEMAP_HANDLE) = handle;
+        for (uint32_t i = 0; i < chunk; i++) {
+            ((volatile uint8_t*)FILEMAP_BUFFER)[base + offset + i] = tmp[i];
+        }
+
+        offset += chunk;
+    }
+
+    // Do our write!
+    *(volatile unsigned int*)(FILEMAP_COMMAND) = 4;
+
+    uint32_t err = *(volatile unsigned int*)(FILEMAP_ERROR);
+
+    // Reset our handle to the loader reserved one:
+    *(volatile unsigned int*)(FILEMAP_HANDLE) = -1;
+
+    if (err == 1) {
+        handle_sizes[handle] = new_size;
+        return len;
+    }
+    return 0;
 }
 
 __attribute__((noinline, section(".text")))
