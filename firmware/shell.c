@@ -25,7 +25,14 @@ static inline unsigned int map_file(const char *path, unsigned int* size) {
     *(volatile unsigned int*)(FILEMAP_COMMAND) = 1;
 
     *size = *(volatile unsigned int*)(FILEMAP_SIZE); // size
-    return *(volatile unsigned int*)(FILEMAP_ERROR); // error
+    unsigned int err = *(volatile unsigned int*)(FILEMAP_ERROR); // error
+    if (err == 1 && *size > 0) {
+        // Now that we know it exists, re-open in RW mode so .data/.bss is writable!
+        *(volatile unsigned int*)(FILEMAP_COMMAND) = 3;
+        *size = *(volatile unsigned int*)(FILEMAP_SIZE);
+        err = *(volatile unsigned int*)(FILEMAP_ERROR);
+    }
+    return err;
 }
 
 uint8_t g_input_buffer[INPUT_BUF_SIZE];
