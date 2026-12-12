@@ -65,10 +65,21 @@ require_file "$PROGRAM"
 [[ -z "$INPUT_FILE" ]] || require_file "$INPUT_FILE"
 [[ -z "$EXPECTED_FILE" ]] || require_file "$EXPECTED_FILE"
 
+if [[ -z "${MAKE:-}" ]]; then
+    if make --version 2>/dev/null | grep -q 'GNU Make'; then
+        MAKE=make
+    elif command -v gmake >/dev/null 2>&1; then
+        MAKE=gmake
+    else
+        echo "GNU Make (make or gmake) not found in PATH" >&2
+        exit 1
+    fi
+fi
+
 case "$PROGRAM" in
     *.s|*.S|*.asm|*.ASM)
         if [[ $QUIET -eq 0 ]]; then echo "Compiling: $PROGRAM" >&2; fi
-        make -C "$PROJECT_DIR" "$PROGRAM" >&2
+        "$MAKE" -C "$PROJECT_DIR" "$PROGRAM" >&2
         BIN_FILE="${PROGRAM%.*}.bin"
         [[ -f "$BIN_FILE" ]] || { echo "Build failed: $BIN_FILE" >&2; exit 1; }
         ;;
@@ -81,7 +92,7 @@ case "$PROGRAM" in
         ;;
 esac
 
-make -C "$PROJECT_DIR" firmware >/dev/null
+"$MAKE" -C "$PROJECT_DIR" firmware >/dev/null
 
 AUTORUN_TARGET="$PROJECT_DIR/autorun.bin"
 INPUT_TARGET="$PROJECT_DIR/input.txt"
