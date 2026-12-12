@@ -62,11 +62,15 @@ OBJCOPY := "$(CROSS_COMPILE)objcopy"
 OBJDUMP := "$(CROSS_COMPILE)objdump"
 
 ASM_GOALS := $(filter %.s %.S %.asm %.ASM,$(MAKECMDGOALS))
-.PHONY: all firmware clean $(ASM_GOALS)
+DIGITAL_JAR ?= ../Digital.jar
+.PHONY: all firmware test clean $(ASM_GOALS)
 
 all: firmware
 
 firmware: firmware-out/firmware.bin
+
+test: firmware
+	@bash tests/run.sh "$(DIGITAL_JAR)"
 
 firmware-out/firmware.bin: firmware/firmware.c firmware/shell.c firmware/firmware.ld firmware/common.h
 	@$(call MKDIR_P,firmware-out)
@@ -99,3 +103,6 @@ $(ASM_GOALS):
 
 clean:
 	@$(call RMDIR_P,firmware-out)
+	@$(call RM_F,tests/*.elf)
+	@$(call RM_F,tests/*.bin)
+	@$(call RM_F,tests/*.o)

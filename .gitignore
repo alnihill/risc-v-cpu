@@ -1,4 +1,7 @@
 local/
 firmware-out/
+tests/*.bin
+tests/*.elf
+tests/*.o
 *.v
 .DS_Store

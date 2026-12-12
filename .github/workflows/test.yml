@@ -1,0 +1,26 @@
+name: Regression Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install RISC-V toolchain
+        run: sudo apt-get update && sudo apt-get install -y gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
+
+      - name: Download Digital.jar
+        run: curl -fsSL https://github.com/alnihill/Digital/releases/latest/download/Digital.jar -o /tmp/Digital.jar
+
+      - name: Run regression suite
+        run: make test DIGITAL_JAR=/tmp/Digital.jar
