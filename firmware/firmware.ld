@@ -22,9 +22,10 @@ SECTIONS
   /* data0 needs to be at a location smaller than 0x1000.
      For now, this is 0x418.
   */
+  _trap_sp = 0x41c;
 
   /* The c code is placed after all of that */
-  . = 0x41c;
+  . = 0x420;
   .text : {
     *(.text .text.*)
   }

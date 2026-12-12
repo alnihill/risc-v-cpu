@@ -13,6 +13,7 @@
 #define SYS_OPENFILE   1024u
 
 extern void shell_main(void) __attribute__((noreturn));
+static void exit_to_shell(void);
 
 static inline uint32_t csr_read_mcause(void)
 {
@@ -203,7 +204,7 @@ static uint32_t trap_dispatch(uint32_t arg0, uint32_t arg1, uint32_t arg2, uint3
         break;
     case SYS_EXIT:
         print_char('\n'); // Doesn't hurt to add a newline so programs that don't terminate with one don't punish the system.
-        csr_write_mepc((uint32_t)&shell_main);
+        csr_write_mepc((uint32_t)&exit_to_shell);
         return result;
     case SYS_GETNUM:
         result = read_number();
@@ -230,10 +231,21 @@ static uint32_t trap_dispatch(uint32_t arg0, uint32_t arg1, uint32_t arg2, uint3
     return result;
 }
 
+__attribute__((naked, section(".text.firmware.predebug"), used))
+static void exit_to_shell(void)
+{
+    __asm__ volatile(
+        "la   sp, _stack_top\n"
+        "tail shell_main\n"
+    );
+}
+
 __attribute__((naked, aligned(4), section(".text.firmware.predebug"), used))
 void trap_handler(void)
 {
     __asm__ volatile(
+        "sw   sp, %lo(_trap_sp)(zero)\n"
+        "la   sp, _kernel_stack_top\n"
         "addi sp, sp, -60\n"
         "sw   ra, 0(sp)\n"
         "sw   a1, 4(sp)\n"
@@ -266,7 +278,7 @@ void trap_handler(void)
         "lw   t4, 48(sp)\n"
         "lw   t5, 52(sp)\n"
         "lw   t6, 56(sp)\n"
-        "addi sp, sp, 60\n"
+        "lw   sp, %lo(_trap_sp)(zero)\n"
         "mret\n"
     );
 }
