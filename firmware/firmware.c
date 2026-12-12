@@ -34,18 +34,21 @@ static inline void csr_write_mepc(uint32_t v)
     __asm__ volatile("csrw mepc, %0" :: "r"(v));
 }
 
-static uint32_t highest_handle = -1; // We reserve file handle -1 for the loader.
+static uint8_t handle_open[16]; // File handle -1 is reserved for the loader.
 static uint32_t handle_sizes[16];
 static uint32_t handle_modes[16];
 
 __attribute__((noinline, section(".text")))
 uint32_t open_file(const char *path, uint32_t mode)
 {
-    if (highest_handle >= 15 && highest_handle != (uint32_t)-1) {
+    if (mode != 0 && mode != 1 && mode != 9) {
         return (uint32_t)-1;
     }
 
-    uint32_t handle = ++highest_handle;
+    uint32_t handle = 0;
+    while (handle < 16 && handle_open[handle]) {
+        handle++;
+    }
     if (handle >= 16) {
         return (uint32_t)-1;
     }
@@ -72,6 +75,9 @@ uint32_t open_file(const char *path, uint32_t mode)
         case 1: // write-only
             *(volatile unsigned int*)(FILEMAP_COMMAND) = 2;
             break;
+        case 9: // append
+            *(volatile unsigned int*)(FILEMAP_COMMAND) = 3;
+            break;
     }    
 
     // We get our size:
@@ -82,16 +88,18 @@ uint32_t open_file(const char *path, uint32_t mode)
     // Now go back to the loader's handle so that loaded programs can properly run
     *(volatile unsigned int*)(FILEMAP_HANDLE) = -1;
 
-    if (err == 1)
+    if (err == 1) {
+        handle_open[handle] = 1;
         return handle;
-    else
+    } else {
         return (uint32_t)-1;
+    }
 }
 
 __attribute__((noinline, section(".text")))
 uint32_t read_file(uint32_t handle, uint8_t *buffer, uint32_t len)
 {
-    if (handle >= 16) {
+    if (handle >= 16 || !handle_open[handle]) {
         return 0;
     }
 
@@ -119,7 +127,7 @@ uint32_t read_file(uint32_t handle, uint8_t *buffer, uint32_t len)
 __attribute__((noinline, section(".text")))
 static uint32_t write_file(uint32_t handle, const uint8_t *buffer, uint32_t len)
 {
-    if (handle >= 16) {
+    if (handle >= 16 || !handle_open[handle]) {
         return 0;
     }
 
@@ -180,6 +188,14 @@ static uint32_t write_file(uint32_t handle, const uint8_t *buffer, uint32_t len)
     }
 }
 
+__attribute__((noinline, section(".text")))
+static void close_file(uint32_t handle)
+{
+    if (handle < 16) {
+        handle_open[handle] = 0;
+    }
+}
+
 __attribute__((section(".text.firmware.predebug"), used))
 static uint32_t trap_dispatch(uint32_t arg0, uint32_t arg1, uint32_t arg2, uint32_t arg3, uint32_t arg4, uint32_t arg5, uint32_t arg6, uint32_t syscall_num)
 {
@@ -222,7 +238,8 @@ static uint32_t trap_dispatch(uint32_t arg0, uint32_t arg1, uint32_t arg2, uint3
         result = write_file(arg0, (uint8_t*)arg1, arg2);
         break;
     case SYS_CLOSEFILE:
-        break; // Currently nothing to do
+        close_file(arg0);
+        break;
     default:
         break;
     }
