@@ -8,8 +8,7 @@ static inline unsigned int map_ram() {
     return *(volatile unsigned int*)(FILEMAP_ERROR);
 }
 
-static inline unsigned int map_file(const char *path, unsigned int* size) {
-    // Write our file path
+static inline void write_filemap_path(const char *path) {
     unsigned int i = 0;
     while (*path && i < 255) {
         *(volatile char*)(FILEMAP_PATH + i) = *path;
@@ -17,6 +16,11 @@ static inline unsigned int map_file(const char *path, unsigned int* size) {
         path++;
     }
     *(volatile char*)(FILEMAP_PATH + i) = '\0';
+}
+
+static inline unsigned int map_file(const char *path, unsigned int* size) {
+    // Write our file path
+    write_filemap_path(path);
 
     // Write the file handle/slot we want
     *(volatile unsigned int*)(FILEMAP_HANDLE) = -1; // -1 is what the firmware reserves for us.
@@ -27,7 +31,8 @@ static inline unsigned int map_file(const char *path, unsigned int* size) {
     *size = *(volatile unsigned int*)(FILEMAP_SIZE); // size
     unsigned int err = *(volatile unsigned int*)(FILEMAP_ERROR); // error
     if (err == 1 && *size > 0) {
-        // Now that we know it exists, re-open in RW mode so .data/.bss is writable!
+        // Re-write the path before re-opening in RW mode since open clears FILEMAP_PATH.
+        write_filemap_path(path);
         *(volatile unsigned int*)(FILEMAP_COMMAND) = 3;
         *size = *(volatile unsigned int*)(FILEMAP_SIZE);
         err = *(volatile unsigned int*)(FILEMAP_ERROR);
