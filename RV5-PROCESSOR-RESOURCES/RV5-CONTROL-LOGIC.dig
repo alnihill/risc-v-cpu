@@ -1254,7 +1254,7 @@ funct3[2] = 1 zero-extends the load (LBU, LHU)</string>
         <entry>
           <string>Description</string>
           <string>alu-op[2:0] is funct3 for OP, OP-IMM and BRANCH, else 0 (add)
-alu-op[3] is set for SUB, SLL, SRA and all branches</string>
+alu-op[3] is set for SUB, SLL, SLTU, SRA and all branches</string>
         </entry>
       </elementAttributes>
       <pos x="1260" y="680"/>
@@ -1550,12 +1550,11 @@ alu-op[3] is set for SUB, SLL, SRA and all branches</string>
           <string>inverterConfig</string>
           <inverterConfig>
             <string>In_2</string>
-            <string>In_3</string>
           </inverterConfig>
         </entry>
         <entry>
           <string>Inputs</string>
-          <int>4</int>
+          <int>3</int>
         </entry>
       </elementAttributes>
       <pos x="1420" y="1140"/>
@@ -1597,24 +1596,10 @@ alu-op[3] is set for SUB, SLL, SRA and all branches</string>
         </entry>
         <entry>
           <string>NetName</string>
-          <string>f3_1</string>
-        </entry>
-      </elementAttributes>
-      <pos x="1380" y="1200"/>
-    </visualElement>
-    <visualElement>
-      <elementName>Tunnel</elementName>
-      <elementAttributes>
-        <entry>
-          <string>rotation</string>
-          <rotation rotation="2"/>
-        </entry>
-        <entry>
-          <string>NetName</string>
           <string>f3_0</string>
         </entry>
       </elementAttributes>
-      <pos x="1380" y="1220"/>
+      <pos x="1380" y="1180"/>
     </visualElement>
     <visualElement>
       <elementName>Text</elementName>
@@ -1625,7 +1610,7 @@ alu-op[3] is set for SUB, SLL, SRA and all branches</string>
         </entry>
         <entry>
           <string>Description</string>
-          <string>SLL</string>
+          <string>SLL / SLTU</string>
         </entry>
       </elementAttributes>
       <pos x="1500" y="1160"/>
@@ -2045,6 +2030,10 @@ alu-op[3] is set for SUB, SLL, SRA and all branches</string>
       <p2 x="1960" y="540"/>
     </wire>
     <wire>
+      <p1 x="1500" y="1160"/>
+      <p2 x="1500" y="1180"/>
+    </wire>
+    <wire>
       <p1 x="1500" y="1180"/>
       <p2 x="1580" y="1180"/>
     </wire>
@@ -2105,10 +2094,6 @@ alu-op[3] is set for SUB, SLL, SRA and all branches</string>
       <p2 x="1400" y="560"/>
     </wire>
     <wire>
-      <p1 x="1380" y="1200"/>
-      <p2 x="1400" y="1200"/>
-    </wire>
-    <wire>
       <p1 x="1540" y="1200"/>
       <p2 x="1580" y="1200"/>
     </wire>
@@ -2165,8 +2150,8 @@ alu-op[3] is set for SUB, SLL, SRA and all branches</string>
       <p2 x="1040" y="1220"/>
     </wire>
     <wire>
-      <p1 x="1380" y="1220"/>
-      <p2 x="1420" y="1220"/>
+      <p1 x="1380" y="1180"/>
+      <p2 x="1420" y="1180"/>
     </wire>
     <wire>
       <p1 x="360" y="200"/>
