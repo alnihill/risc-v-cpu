@@ -1263,6 +1263,25 @@ instruction from memory and the next is spent executing it.</string>
       <elementAttributes/>
       <pos x="-13400" y="-2080"/>
     </visualElement>
+    <visualElement>
+      <elementName>Text</elementName>
+      <elementAttributes>
+        <entry>
+          <string>textFontSize</string>
+          <int>16</int>
+        </entry>
+        <entry>
+          <string>Description</string>
+          <string>References:
+- RISC-V ISA Manual (RV32I &amp; Zicsr):
+  https://docs.riscv.org/reference/isa/index.html
+  https://github.com/riscv/riscv-isa-manual/releases/latest
+- RISC-V Reference Card:
+  https://github.com/jameslzhu/riscv-card</string>
+        </entry>
+      </elementAttributes>
+      <pos x="-12180" y="-2740"/>
+    </visualElement>
   </visualElements>
   <wires>
     <wire>

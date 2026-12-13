@@ -6210,6 +6210,43 @@ to a location in the debug module.</string>
       </elementAttributes>
       <pos x="-5180" y="-2420"/>
     </visualElement>
+    <visualElement>
+      <elementName>Rectangle</elementName>
+      <elementAttributes>
+        <entry>
+          <string>RectHeight</string>
+          <int>17</int>
+        </entry>
+        <entry>
+          <string>Label</string>
+          <string>References</string>
+        </entry>
+        <entry>
+          <string>RectWidth</string>
+          <int>52</int>
+        </entry>
+      </elementAttributes>
+      <pos x="-7900" y="-1520"/>
+    </visualElement>
+    <visualElement>
+      <elementName>Text</elementName>
+      <elementAttributes>
+        <entry>
+          <string>Description</string>
+          <string>Parallel REQ/ACK transport based on OpenOCD&apos;s jtag-vpi protocol
+(CMD 0..3: reset, TMS seq, scan chain, scan chain flip TMS):
+https://github.com/openocd-org/openocd/blob/master/src/jtag/drivers/jtag%5Fvpi.c
+
+RISC-V Debug Spec (DTM, dtmcs, dmi):
+https://docs.riscv.org/reference/debug/v1.0/
+https://riscv.org/wp-content/uploads/2024/12/riscv-debug-release.pdf
+
+JTAG TAP state machine (IEEE 1149.1):
+https://adaptivesupport.amd.com/s/article/3203</string>
+        </entry>
+      </elementAttributes>
+      <pos x="-7880" y="-1500"/>
+    </visualElement>
   </visualElements>
   <wires>
     <wire>

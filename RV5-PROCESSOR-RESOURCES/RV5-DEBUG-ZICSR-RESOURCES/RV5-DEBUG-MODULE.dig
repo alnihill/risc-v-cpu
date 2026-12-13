@@ -6124,7 +6124,16 @@ of our acknowledgement:</string>
           <string>Description</string>
           <string>This is where the GDB server component and JTAG TAP live. We just plug them
 into each other, decode what the TAP wants us to do, and provide it with output
-from the circuit.</string>
+from the circuit.
+
+RISC-V Debug Spec (DM, DMI, abstract commands, progbuf):
+https://docs.riscv.org/reference/debug/v1.0/
+https://riscv.org/wp-content/uploads/2024/12/riscv-debug-release.pdf
+
+OpenOCD RISC-V target &amp; JTAG VPI driver:
+https://github.com/riscv-collab/riscv-openocd
+https://github.com/openocd-org/openocd/tree/master/src/target/riscv
+https://github.com/openocd-org/openocd/blob/master/src/jtag/drivers/jtag%5Fvpi.c</string>
         </entry>
       </elementAttributes>
       <pos x="-5080" y="-2180"/>

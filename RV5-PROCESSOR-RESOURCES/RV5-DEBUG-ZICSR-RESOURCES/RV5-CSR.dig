@@ -1777,8 +1777,16 @@ but much faster in the sim.</string>
           <string>Description</string>
           <string>Control Status Registers (CSRs) are special registers that behave in special ways
 and are used for special tasks. Each register resides at an address that is
-spec-defined. The instructions to access these CSRs are part of the Ziscr
-extension.</string>
+spec-defined. The instructions to access these CSRs are part of the Zicsr
+extension.
+
+ISA spec (Zicsr and Machine CSRs like mstatus, mtvec, mepc, mcause):
+https://docs.riscv.org/reference/isa/index.html
+https://github.com/riscv/riscv-isa-manual/releases/latest
+
+Debug spec (dcsr, dpc, dscratch0, dscratch1):
+https://docs.riscv.org/reference/debug/v1.0/
+https://riscv.org/wp-content/uploads/2024/12/riscv-debug-release.pdf</string>
         </entry>
       </elementAttributes>
       <pos x="-360" y="680"/>

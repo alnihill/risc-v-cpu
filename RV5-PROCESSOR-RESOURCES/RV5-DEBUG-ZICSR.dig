@@ -1829,7 +1829,14 @@ instruction decoding and overriding any necessary control signals.
 This is another thing that would be in the control logic like anything
 else in a real system.
 * CSR registers: We need a few CSRs for debug stuff. Those are
-defined here.</string>
+defined here.
+
+References:
+- RISC-V Debug Spec:
+  https://docs.riscv.org/reference/debug/v1.0/
+  https://riscv.org/wp-content/uploads/2024/12/riscv-debug-release.pdf
+- RISC-V ISA Manual (Zicsr):
+  https://docs.riscv.org/reference/isa/index.html</string>
         </entry>
       </elementAttributes>
       <pos x="-4180" y="-2220"/>
