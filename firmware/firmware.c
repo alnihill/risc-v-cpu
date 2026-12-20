@@ -311,7 +311,7 @@ void trap_handler(void)
 }
 
 __attribute__((naked, section(".text.firmware.entry"), used))
-void _start(void)
+void _firmware_start(void)
 {
     __asm__ volatile(
         "la   sp, _stack_top\n"
